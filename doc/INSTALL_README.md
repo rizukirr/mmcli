@@ -91,7 +91,7 @@ If the automatic scripts don't work, you can install manually:
 
 ```bash
 # Navigate to project root
-cd /path/to/mmcli
+cd /path/to/mmcli-dl
 
 # Install dependencies
 pip install ffmpeg-python "yt-dlp[default]"

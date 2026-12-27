@@ -14,8 +14,8 @@ Thank you for your interest in contributing to mmcli-dl! This document provides 
 1. **Fork the repository** on GitHub
 2. **Clone your fork locally**:
    ```bash
-   git clone https://github.com/YOUR-USERNAME/mmcli.git
-   cd mmcli
+   git clone https://github.com/YOUR-USERNAME/mmcli-dl.git
+   cd mmcli-dl
    ```
 3. **Create a virtual environment** (recommended):
    ```bash
@@ -238,7 +238,7 @@ Please avoid:
 ## 📚 Project Structure
 
 ```
-mmcli/
+mmcli-dl/
 ├── app/
 │   ├── tools/
 │   │   ├── media_converter.py    # File conversion logic

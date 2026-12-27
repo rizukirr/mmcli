@@ -24,7 +24,7 @@ Versions before 0.2.0 installed the command as `mmcli`. Upgrading replaces it wi
 
 Plain `pip install mmcli-dl` works inside a virtual environment. Many Linux distributions and Homebrew Python block global pip installs with an `externally-managed-environment` error, so use pipx or uv there.
 
-Or download a standalone binary (no Python required) for your platform from the [latest release](https://github.com/rizukirr/mmcli/releases/latest), available for Linux, Windows and macOS (x86_64 and arm64). On Linux and macOS, rename it to `mmcli-dl`, make it executable and move it onto your `PATH`:
+Or download a standalone binary (no Python required) for your platform from the [latest release](https://github.com/rizukirr/mmcli-dl/releases/latest), available for Linux, Windows and macOS (x86_64 and arm64). On Linux and macOS, rename it to `mmcli-dl`, make it executable and move it onto your `PATH`:
 
 ```
 chmod +x mmcli-dl-v0.2.0-linux-x86_64
