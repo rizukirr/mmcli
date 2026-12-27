@@ -15,21 +15,21 @@ def resolution(value: str) -> str:
 def command_manager():
     epilog_text = """
     Examples:
-        mmcli "https://youtube.com/watch?v=..."                      # best-quality video
-        mmcli "https://youtube.com/watch?v=..." --resolution 720     # video at 720p
-        mmcli "https://youtube.com/watch?v=..." --format mp3         # audio only, as mp3
-        mmcli "https://youtube.com/watch?v=..." --format mkv         # video as mkv
-        mmcli "https://youtube.com/playlist?list=..." --format mp3   # whole playlist as mp3
-        mmcli "<url>" --output-dir ~/Downloads                       # choose a directory
+        mmcli-dl "https://youtube.com/watch?v=..."                      # best-quality video
+        mmcli-dl "https://youtube.com/watch?v=..." --resolution 720     # video at 720p
+        mmcli-dl "https://youtube.com/watch?v=..." --format mp3         # audio only, as mp3
+        mmcli-dl "https://youtube.com/watch?v=..." --format mkv         # video as mkv
+        mmcli-dl "https://youtube.com/playlist?list=..." --format mp3   # whole playlist as mp3
+        mmcli-dl "<url>" --output-dir ~/Downloads                       # choose a directory
     """
     parser = argparse.ArgumentParser(
-        prog="mmcli",
+        prog="mmcli-dl",
         description="YouTube downloader with format conversion",
         epilog=epilog_text,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
-        "--version", "-v", action="version", version=f"mmcli {APP_VERSION}"
+        "--version", "-v", action="version", version=f"mmcli-dl {APP_VERSION}"
     )
     parser.add_argument("url", help="YouTube video or playlist URL")
     parser.add_argument(

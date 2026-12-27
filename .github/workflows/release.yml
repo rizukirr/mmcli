@@ -42,19 +42,19 @@ jobs:
         with:
           enable-cache: true
       - name: Build binary
-        run: uv run --with pyinstaller==6.22.3 pyinstaller --onefile --name mmcli main.py
+        run: uv run --with pyinstaller==6.22.3 pyinstaller --onefile --name mmcli-dl main.py
       - name: Smoke test
         shell: bash
         run: |
-          dist/mmcli${{ matrix.ext }} --version
+          dist/mmcli-dl${{ matrix.ext }} --version
       - name: Stage renamed binary
         shell: bash
         run: |
           mkdir -p out
-          cp "dist/mmcli${{ matrix.ext }}" "out/mmcli-${{ github.ref_name }}-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.ext }}"
+          cp "dist/mmcli-dl${{ matrix.ext }}" "out/mmcli-dl-${{ github.ref_name }}-${{ matrix.os }}-${{ matrix.arch }}${{ matrix.ext }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: mmcli-${{ matrix.os }}-${{ matrix.arch }}
+          name: mmcli-dl-${{ matrix.os }}-${{ matrix.arch }}
           path: out/*
 
   release:

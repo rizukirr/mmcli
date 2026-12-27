@@ -1,6 +1,6 @@
-# mmcli Installation Guide
+# mmcli-dl Installation Guide
 
-This guide explains how to install mmcli (a command-line YouTube downloader) on your system so you can use it from anywhere in your terminal.
+This guide explains how to install mmcli-dl (a command-line YouTube downloader) on your system so you can use it from anywhere in your terminal.
 
 ## Quick Installation
 
@@ -21,7 +21,7 @@ The installation script will:
 2. ✅ **Automatically detect and install ffmpeg** (when possible)
 3. ✅ Create a virtual environment
 4. ✅ Install all required Python dependencies
-5. ✅ Install mmcli globally as a command-line tool
+5. ✅ Install mmcli-dl globally as a command-line tool
 6. ✅ Verify the installation works
 
 ## Prerequisites
@@ -41,29 +41,29 @@ The installation script will:
 
 ## After Installation
 
-Once installed, you can use mmcli from anywhere in your terminal:
+Once installed, you can use mmcli-dl from anywhere in your terminal:
 
 ```bash
 # Download a video (best quality) into the current directory
-mmcli "https://youtube.com/watch?v=..."
+mmcli-dl "https://youtube.com/watch?v=..."
 
 # Download at a specific resolution
-mmcli "https://youtube.com/watch?v=..." --resolution 720
+mmcli-dl "https://youtube.com/watch?v=..." --resolution 720
 
 # Download audio only, as mp3
-mmcli "https://youtube.com/watch?v=..." --format mp3
+mmcli-dl "https://youtube.com/watch?v=..." --format mp3
 
 # Download a whole playlist as mp3 into a chosen directory
-mmcli "https://youtube.com/playlist?list=..." --format mp3 --output-dir ~/Music
+mmcli-dl "https://youtube.com/playlist?list=..." --format mp3 --output-dir ~/Music
 
 # Get help and version
-mmcli --help
-mmcli --version
+mmcli-dl --help
+mmcli-dl --version
 ```
 
 ## Troubleshooting
 
-### "mmcli command not found"
+### "mmcli-dl command not found"
 - On Windows: Restart your command prompt
 - On Linux/macOS: Add `~/.local/bin` to your PATH or restart terminal
 
@@ -100,12 +100,12 @@ pip install ffmpeg-python "yt-dlp[default]"
 pip install -e .
 
 # Test installation
-mmcli --help
+mmcli-dl --help
 ```
 
 ## Uninstallation
 
-To remove mmcli:
+To remove mmcli-dl:
 ```bash
 pip uninstall mmcli-dl
 ```

@@ -1,6 +1,6 @@
 # Contributor Guidance
 
-Thank you for your interest in contributing to MMCLI! This document provides guidelines and requirements for contributors.
+Thank you for your interest in contributing to mmcli-dl! This document provides guidelines and requirements for contributors.
 
 ## 🚀 Getting Started
 
@@ -247,7 +247,7 @@ mmcli/
 │       ├── command_manager.py    # CLI argument parsing
 │       └── media_format.py       # Format definitions and mappings
 ├── bin/
-│   ├── mmcli                     # Main CLI entry point
+│   ├── mmcli-dl                     # Main CLI entry point
 │   └── install.*                 # Installation scripts
 ├── tests/                        # Comprehensive test suite
 │   ├── test_command_manager.py   # CLI parsing tests

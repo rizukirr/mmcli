@@ -5,7 +5,7 @@ from app.utils.command_manager import command_manager
 
 
 def run_with_argv(argv):
-    with patch.object(sys, "argv", ["mmcli"] + argv):
+    with patch.object(sys, "argv", ["mmcli-dl"] + argv):
         return command_manager()
 
 
