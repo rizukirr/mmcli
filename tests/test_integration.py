@@ -1,4 +1,5 @@
 from unittest.mock import patch, AsyncMock, MagicMock
+import pytest
 from app import cli
 
 
@@ -20,3 +21,16 @@ def test_main_handles_keyboard_interrupt(capsys):
         cli.main()
     out = capsys.readouterr().out
     assert "cancelled" in out.lower()
+
+
+@pytest.mark.parametrize(
+    "results", [{"success": False}, [{"success": True}, {"success": False}]]
+)
+def test_main_exits_1_when_an_item_failed(results):
+    with (
+        patch("app.cli.command_manager"),
+        patch("app.cli.download", new=AsyncMock(return_value=results)),
+        pytest.raises(SystemExit) as exc,
+    ):
+        cli.main()
+    assert exc.value.code == 1

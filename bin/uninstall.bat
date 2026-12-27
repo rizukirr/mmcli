@@ -66,12 +66,12 @@ echo.
 
 REM Step 3: Uninstall mmcli
 echo Step 3: Uninstalling mmcli...
-%PIPX_CMD% uninstall mmcli
+%PIPX_CMD% uninstall mmcli-dl
 if errorlevel 1 (
     echo ERROR: Failed to uninstall mmcli with %PIPX_CMD%!
     echo Trying alternative method...
     if not "%PIPX_CMD%"=="python -m pipx" (
-        python -m pipx uninstall mmcli
+        python -m pipx uninstall mmcli-dl
         if errorlevel 1 (
             echo ERROR: Uninstallation failed with both methods!
             pause

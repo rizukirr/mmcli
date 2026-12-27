@@ -7,7 +7,8 @@
 mmcli is a command-line YouTube downloader with built-in format conversion. Give
 it a video or playlist URL and it downloads the media, optionally converting it
 to the audio or video format you choose. Playlists are detected automatically and
-saved into a per-playlist folder. Requires Python 3.12+ and FFmpeg on your `PATH`.
+saved into a per-playlist folder. Requires Python 3.12+, FFmpeg and
+Node.js or Deno on your `PATH`.
 
 ## Install
 
@@ -28,7 +29,9 @@ chmod +x mmcli-v0.1.1-linux-x86_64
 mv mmcli-v0.1.1-linux-x86_64 ~/.local/bin/mmcli
 ```
 
-FFmpeg must be on your `PATH` for format conversion.
+FFmpeg must be on your `PATH`: YouTube serves video and audio separately, and FFmpeg joins them. It also does the format conversion. YouTube downloads also need a JavaScript runtime on your `PATH`, either [Node.js](https://nodejs.org) or [Deno](https://deno.com).
+
+If downloads stop working after a YouTube change, upgrade yt-dlp: `pipx runpip mmcli-dl install -U "yt-dlp[default]"` (or `uv tool upgrade mmcli-dl`).
 
 ### Windows
 

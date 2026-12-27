@@ -22,7 +22,7 @@ def ensure_directory_exists(path: str) -> str:
 
 
 def normalize_resolution(resolution: str | None) -> str | None:
-    """Normalize '720' -> '720p' for pytubefix; pass through None and '720p'."""
+    """Normalize '720' -> '720p'; pass through None and '720p'."""
     if not resolution:
         return None
     return resolution if resolution.endswith("p") else f"{resolution}p"
@@ -40,8 +40,10 @@ def should_convert(current_ext: str, target_format: str | None) -> bool:
     return current_ext.lower() != target_format.lower()
 
 
-async def convert_downloaded_file(downloaded_file: str, target_format: str) -> str:
-    """Convert one downloaded file in place; remove the original on success."""
+async def convert_downloaded_file(
+    downloaded_file: str, target_format: str
+) -> str | None:
+    """Convert one file and remove the original; None when conversion fails."""
     results = await media_converter.convert_files_functional(
         [Path(downloaded_file)],
         target_format,
@@ -53,8 +55,7 @@ async def convert_downloaded_file(downloaded_file: str, target_format: str) -> s
         except OSError:
             pass
         return results[0]["output_file"]
-    print(f"Failed to convert {downloaded_file}")
-    return downloaded_file
+    return None
 
 
 def sanitize_subfolder(name: str) -> str:
@@ -65,14 +66,14 @@ def sanitize_subfolder(name: str) -> str:
     cleaned = name.replace("/", "_").replace("\\", "_").strip().strip(".")
     if not cleaned or set(cleaned) <= {"_"}:
         return "playlist"
-    return cleaned
+    # Filesystems cap a name at 255 bytes, which is about 85 Japanese characters.
+    return cleaned.encode()[:200].decode(errors="ignore").strip()
 
 
 def resolve_playlist_output(base_dir: str, url: str) -> str:
     """Return <base_dir>/<playlist-title>/, falling back to 'playlist'."""
     try:
-        playlist = youtube_downloader.create_playlist_instance(url)
-        title = playlist.title
+        title = youtube_downloader.get_playlist_title(url)
     except Exception:  # noqa: BLE001
         title = "playlist"
     return ensure_directory_exists(os.path.join(base_dir, sanitize_subfolder(title)))
@@ -97,14 +98,27 @@ def _failed(result: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _conversion_failed(
+    result: dict[str, Any], file_path: str, target_format: str
+) -> dict[str, Any]:
+    """Build a failure result for a file that downloaded but did not convert."""
+    return {
+        "success": False,
+        "title": result["metadata"]["title"],
+        "error": f"could not convert to {target_format}, kept {file_path}",
+    }
+
+
 async def _download_single(
     url: str, output_path: str, audio_only: bool, resolution, target_format
 ) -> dict[str, Any]:
     if audio_only:
-        result = await youtube_downloader.download_single_audio(url, output_path)
+        result = await youtube_downloader.download_single_audio(
+            url, output_path, target_format
+        )
     else:
         result = await youtube_downloader.download_single_video(
-            url, output_path, resolution
+            url, output_path, resolution, target_format
         )
 
     if not result["success"]:
@@ -114,7 +128,10 @@ async def _download_single(
     if target_format and should_convert(
         extract_file_extension(file_path), target_format
     ):
-        file_path = await convert_downloaded_file(file_path, target_format)
+        converted = await convert_downloaded_file(file_path, target_format)
+        if converted is None:
+            return _conversion_failed(result, file_path, target_format)
+        file_path = converted
     return _finalize_single(result, file_path)
 
 
@@ -123,11 +140,15 @@ async def _download_playlist(
 ) -> list[dict[str, Any]]:
     if audio_only:
         results = await youtube_downloader.download_playlist_audios(
-            url, output_path, max_concurrent=PLAYLIST_MAX_CONCURRENT
+            url, output_path, target_format, max_concurrent=PLAYLIST_MAX_CONCURRENT
         )
     else:
         results = await youtube_downloader.download_playlist_videos(
-            url, output_path, resolution, max_concurrent=PLAYLIST_MAX_CONCURRENT
+            url,
+            output_path,
+            resolution,
+            target_format,
+            max_concurrent=PLAYLIST_MAX_CONCURRENT,
         )
     return await _finalize_playlist(results, target_format)
 
@@ -168,7 +189,10 @@ async def _finalize_playlist(
             continue
         file_path = r["file_path"]
         cr = conversion_map.get(file_path)
-        final_path = cr["output_file"] if cr and cr["success"] else file_path
+        if cr and not cr["success"]:
+            processed.append(_conversion_failed(r, file_path, target_format))
+            continue
+        final_path = cr["output_file"] if cr else file_path
         processed.append(_finalize_single(r, final_path))
     return processed
 
@@ -202,10 +226,10 @@ def print_summary(results) -> None:
 
 async def download(args):
     """Download a YouTube URL (single or playlist), converting to --format if given."""
-    url = args.url
+    url = args.url if "://" in args.url else f"https://{args.url}"
     validation = youtube_downloader.validate_youtube_url(url)
     if not validation["is_valid"]:
-        print(f"Error: Unsupported URL: {url}. Only YouTube URLs are supported.")
+        print(f"Error: Unsupported URL: {url}. Give a YouTube video or playlist link.")
         sys.exit(1)
 
     target_format = getattr(args, "format", None)

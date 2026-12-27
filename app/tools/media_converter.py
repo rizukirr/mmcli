@@ -2,7 +2,6 @@ import asyncio
 import os
 import shutil
 import textwrap
-from datetime import datetime
 from functools import reduce
 from pathlib import Path
 from typing import Any
@@ -20,9 +19,8 @@ def ensure_output_directory(output_dir: str | None) -> Path:
 
 
 def generate_output_filename(input_file: Path, output_format: str) -> str:
-    """Generate unique output filename with timestamp."""
-    timestamp = datetime.now().astimezone().strftime("%Y%m%d_%H%M%S_%f")
-    return f"{input_file.stem}_{timestamp}.{output_format}"
+    """Name the output after the input, so a rerun can find it."""
+    return f"{input_file.stem}.{output_format}"
 
 
 def create_output_path(input_file: Path, output_format: str, output_dir: Path) -> Path:
@@ -39,6 +37,14 @@ def find_ffmpeg_format(output_format: str) -> str | None:
     return format_matches[0]["format"] if format_matches else None
 
 
+def find_ffmpeg_args(output_format: str) -> dict[str, Any]:
+    """Find the extra ffmpeg output options for a format alias."""
+    return next(
+        (fmt.get("args", {}) for fmt in all_formats if fmt["alias"] == output_format),
+        {},
+    )
+
+
 def create_conversion_config(
     input_file: Path, output_format: str, output_dir: Path
 ) -> dict[str, Any]:
@@ -50,6 +56,7 @@ def create_conversion_config(
         "input_file": input_file,
         "output_path": output_path,
         "ffmpeg_format": ffmpeg_format,
+        "ffmpeg_args": find_ffmpeg_args(output_format),
         "output_format": output_format,
     }
 
@@ -61,12 +68,17 @@ async def execute_ffmpeg_conversion(config: dict[str, Any]) -> bool:
         return False
 
     def _convert():
+        # Written under a temporary name: a finished name always means a whole file.
+        output_path = Path(config["output_path"])
+        partial = output_path.with_name(f"{output_path.name}.part")
         try:
             ffmpeg.input(str(config["input_file"])).output(
-                str(config["output_path"]), format=config["ffmpeg_format"]
+                str(partial), format=config["ffmpeg_format"], **config["ffmpeg_args"]
             ).run(quiet=True, overwrite_output=True)
+            partial.replace(output_path)
             return True
         except Exception as e:  # noqa: BLE001
+            partial.unlink(missing_ok=True)
             print(f"Error converting {config['input_file']}: {e}")
             return False
 
