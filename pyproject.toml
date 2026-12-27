@@ -27,7 +27,7 @@ classifiers = [
 ]
 dependencies = [
     "ffmpeg-python>=0.2.0",
-    "pytubefix>=11.1.0",
+    "yt-dlp[default]>=2026.12.12",
 ]
 
 [project.optional-dependencies]

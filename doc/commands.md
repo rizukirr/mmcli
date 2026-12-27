@@ -48,4 +48,7 @@ mmcli "https://youtube.com/watch?v=..." --output-dir ~/Downloads
 - **Playlists** are auto-detected from the URL (`list=`) and downloaded
   concurrently into a subfolder named after the playlist title.
 - **Conversion** runs after download and only when the requested format differs
-  from the downloaded file's format. FFmpeg must be installed and on `PATH`.
+  from the downloaded file's format. `mkv` and `webm` are normally assembled
+  directly, without re-encoding. FFmpeg must be installed and on `PATH`.
+  It also joins the separate video and audio streams YouTube serves, so every
+  video download needs it.

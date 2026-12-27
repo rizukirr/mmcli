@@ -89,11 +89,11 @@ echo
 
 # Step 3: Uninstall mmcli
 echo "Step 3: Uninstalling mmcli..."
-if ! $PIPX_CMD uninstall mmcli; then
+if ! $PIPX_CMD uninstall mmcli-dl; then
     print_error "Failed to uninstall mmcli with $PIPX_CMD!"
     echo "Trying alternative method..."
     if [[ "$PIPX_CMD" != "$PYTHON_CMD -m pipx" ]]; then
-        if ! $PYTHON_CMD -m pipx uninstall mmcli; then
+        if ! $PYTHON_CMD -m pipx uninstall mmcli-dl; then
             print_error "Uninstallation failed with both methods!"
             exit 1
         fi

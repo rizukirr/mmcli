@@ -14,8 +14,7 @@ def test_find_ffmpeg_format_unknown():
 
 def test_generate_output_filename_has_extension():
     name = mc.generate_output_filename(Path("clip.mov"), "mp4")
-    assert name.startswith("clip_")
-    assert name.endswith(".mp4")
+    assert name == "clip.mp4"
 
 
 def test_create_conversion_config(tmp_path):
@@ -96,3 +95,15 @@ async def test_convert_files_functional_ffmpeg_present_no_short_circuit(
     monkeypatch.setattr("shutil.which", lambda name: "/usr/bin/ffmpeg")
     results = await mc.convert_files_functional([], "mp3", str(tmp_path))
     assert results == []
+
+
+@pytest.mark.asyncio
+async def test_failed_conversion_leaves_no_file(monkeypatch, tmp_path):
+    def fail_midway(stream, **kwargs):
+        (tmp_path / "a.mp3.part").write_bytes(b"half")
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(mc.ffmpeg.nodes.OutputStream, "run", fail_midway)
+    config = mc.create_conversion_config(tmp_path / "a.m4a", "mp3", tmp_path)
+    assert await mc.execute_ffmpeg_conversion(config) is False
+    assert list(tmp_path.iterdir()) == []

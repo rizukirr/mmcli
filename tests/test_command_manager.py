@@ -74,3 +74,9 @@ def test_invalid_format_still_rejected_with_metavar():
     """metavar is display-only; choices still validate."""
     with pytest.raises(SystemExit):
         run_with_argv(["https://youtu.be/x", "--format", "exe"])
+
+
+@pytest.mark.parametrize("value", ["abc", "0", "72 0", "p"])
+def test_invalid_resolution_exits(value):
+    with pytest.raises(SystemExit):
+        run_with_argv(["https://youtu.be/x", "-r", value])

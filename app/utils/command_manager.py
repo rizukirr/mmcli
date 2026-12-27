@@ -1,7 +1,15 @@
 import argparse
+import re
 
 from .constants import APP_VERSION
 from .media_format import all_formats, audio_formats, video_formats
+
+
+def resolution(value: str) -> str:
+    """Validate a resolution such as 720 or 720p."""
+    if not re.fullmatch(r"[1-9][0-9]*p?", value):
+        raise argparse.ArgumentTypeError(f"{value!r} is not like 720 or 720p")
+    return value
 
 
 def command_manager():
@@ -27,6 +35,7 @@ def command_manager():
     parser.add_argument(
         "--resolution",
         "-r",
+        type=resolution,
         help="Video resolution, e.g. 720 or 720p (ignored for audio formats)",
     )
     video_aliases = ", ".join(f["alias"] for f in video_formats)

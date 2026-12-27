@@ -94,7 +94,7 @@ If the automatic scripts don't work, you can install manually:
 cd /path/to/mmcli
 
 # Install dependencies
-pip install ffmpeg-python pytubefix
+pip install ffmpeg-python "yt-dlp[default]"
 
 # Install the package
 pip install -e .
@@ -107,5 +107,5 @@ mmcli --help
 
 To remove mmcli:
 ```bash
-pip uninstall mmcli
+pip uninstall mmcli-dl
 ```

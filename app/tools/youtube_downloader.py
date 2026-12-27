@@ -1,56 +1,88 @@
 import asyncio
-from collections.abc import Callable
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
-from pytubefix import Playlist, YouTube
-from pytubefix.cli import on_progress
+from yt_dlp import YoutubeDL
+from yt_dlp.extractor.youtube import YoutubeIE
+
+BASE_OPTIONS = {
+    "quiet": True,
+    # YouTube only: without this, yt-dlp would fetch any URL it is handed.
+    "allowed_extractors": ["youtube.*"],
+    # YouTube needs a JavaScript runtime. Both of these run its code sandboxed.
+    "js_runtimes": {"deno": {}, "node": {}},
+}
 
 
-def create_youtube_instance(
-    url: str, progress_callback: Callable = on_progress
-) -> YouTube:
-    """Create YouTube instance with progress callback."""
-    return YouTube(url, "WEB", on_progress_callback=progress_callback)
+@lru_cache
+def fetch_playlist(url: str) -> dict[str, Any]:
+    """Fetch playlist title and entries without resolving each video."""
+    options = {**BASE_OPTIONS, "extract_flat": "in_playlist"}
+    with YoutubeDL(options) as ydl:
+        return ydl.extract_info(url, download=False)
 
 
-def create_playlist_instance(url: str) -> Playlist:
-    """Create YouTube playlist instance."""
-    return Playlist(url, "WEB")
+def get_playlist_title(url: str) -> str:
+    """Return the playlist title."""
+    return fetch_playlist(url)["title"]
 
 
-def select_video_stream(yt: YouTube, resolution: str | None):
-    """Select video stream based on resolution preference."""
-    if resolution is not None:
-        return yt.streams.get_by_resolution(resolution)
-    return yt.streams.get_highest_resolution()
+def video_options(
+    resolution: str | None, target_format: str | None = None
+) -> dict[str, Any]:
+    """Best video plus audio, at most the given resolution when possible.
 
-
-def select_audio_stream(yt: YouTube):
-    """Select best available audio stream."""
-    return yt.streams.get_audio_only()
-
-
-def download_stream(stream, output_path: str) -> str | None:
-    """Download stream to specified output path."""
-    return stream.download(output_path=output_path)
-
-
-def get_video_metadata(yt: YouTube) -> dict[str, Any]:
-    """Extract video metadata."""
+    mkv and webm are assembled directly, without re-encoding. Every other target
+    starts from an mp4.
+    """
+    container = target_format if target_format in ("mkv", "webm") else "mp4"
+    ext = "ext:webm:webm" if container == "webm" else "ext:mp4:m4a"
+    res = f"res:{int(resolution.removesuffix('p'))}" if resolution else "res"
     return {
-        "title": yt.title,
-        "length": yt.length,
-        "views": yt.views,
-        "author": yt.author,
+        "format": "bestvideo+bestaudio/best",
+        # lang first, so a dubbed track never outranks the original audio.
+        "format_sort": ["lang", res, "fps", ext],
+        # mp4 is the fallback when the streams do not fit in a webm.
+        "merge_output_format": "webm/mp4" if container == "webm" else container,
+        # The height keeps -r 720 and -r 1080 downloads of one video apart.
+        "outtmpl": "%(title).200B [%(id)s] %(height)sp.%(ext)s",
     }
 
 
-def get_playlist_metadata(playlist: Playlist) -> dict[str, Any]:
-    """Extract playlist metadata."""
+def audio_options() -> dict[str, Any]:
+    """Best m4a audio, or the best audio in any container."""
     return {
-        "title": playlist.title,
-        "video_count": len(list(playlist.videos)),
-        "owner": playlist.owner,
+        "format": "bestaudio[ext=m4a]/bestaudio/best",
+        "outtmpl": "%(title).200B [%(id)s].%(ext)s",
+    }
+
+
+def _download(
+    url: str, output_path: str, options: dict[str, Any], target_format: str | None
+) -> dict[str, Any]:
+    """Download one video, unless an earlier run already produced the final file."""
+    options = {
+        **BASE_OPTIONS,
+        "noplaylist": True,
+        "paths": {"home": output_path},
+        **options,
+    }
+    with YoutubeDL(options) as ydl:
+        info = ydl.extract_info(url, download=False)
+        final = Path(ydl.prepare_filename(info))
+        if target_format:
+            final = final.with_suffix(f".{target_format}")
+        if final.exists():
+            print(f"Already downloaded: {final}")
+            file_path = str(final)
+        else:
+            info = ydl.process_ie_result(info, download=True)
+            file_path = info["requested_downloads"][0]["filepath"]
+    return {
+        "success": True,
+        "file_path": file_path,
+        "metadata": {"title": info["title"]},
     }
 
 
@@ -58,165 +90,99 @@ async def download_single_video(
     url: str,
     output_path: str,
     resolution: str | None = None,
-    progress_callback: Callable = on_progress,
+    target_format: str | None = None,
 ) -> dict[str, Any]:
     """Download single YouTube video asynchronously."""
-    loop = asyncio.get_event_loop()
-
-    def _download():
-        yt = create_youtube_instance(url, progress_callback)
-        stream = select_video_stream(yt, resolution)
-        downloaded_file = download_stream(stream, output_path)
-        metadata = get_video_metadata(yt)
-        return {
-            "success": downloaded_file is not None,
-            "file_path": downloaded_file,
-            "metadata": metadata,
-        }
-
-    return await loop.run_in_executor(None, _download)
+    return await asyncio.to_thread(
+        _download,
+        url,
+        output_path,
+        video_options(resolution, target_format),
+        target_format,
+    )
 
 
 async def download_single_audio(
-    url: str, output_path: str, progress_callback: Callable = on_progress
+    url: str, output_path: str, target_format: str | None = None
 ) -> dict[str, Any]:
     """Download single YouTube audio asynchronously."""
-    loop = asyncio.get_event_loop()
+    return await asyncio.to_thread(
+        _download, url, output_path, audio_options(), target_format
+    )
 
-    def _download():
-        yt = create_youtube_instance(url, progress_callback)
-        stream = select_audio_stream(yt)
-        downloaded_file = download_stream(stream, output_path)
-        metadata = get_video_metadata(yt)
-        return {
-            "success": downloaded_file is not None,
-            "file_path": downloaded_file,
-            "metadata": metadata,
-        }
 
-    return await loop.run_in_executor(None, _download)
+async def _download_playlist(
+    url: str,
+    output_path: str,
+    options: dict[str, Any],
+    target_format: str | None,
+    max_concurrent: int,
+) -> list[dict[str, Any]]:
+    """Download every playlist entry, turning a failed one into a failed result."""
+    playlist = await asyncio.to_thread(fetch_playlist, url)
+    # A Mix link resolves to its single video, which has no entries.
+    found = playlist.get("entries") or [
+        {"url": playlist["webpage_url"], "title": playlist["title"]}
+    ]
+    # Keyed by URL, so a video listed twice is not written by two threads at once.
+    entries = list({entry["url"]: entry for entry in found if entry}.values())
+    semaphore = asyncio.Semaphore(max_concurrent)
+
+    async def download_entry(index: int, entry: dict[str, Any]) -> dict[str, Any]:
+        title = entry.get("title") or entry["url"]
+        async with semaphore:
+            print(f"[{index}/{len(entries)}] Downloading: {title}")
+            try:
+                result = await asyncio.to_thread(
+                    _download, entry["url"], output_path, options, target_format
+                )
+            except Exception as e:  # noqa: BLE001
+                print(f"[FAIL] Error downloading {title}: {e}")
+                return {
+                    "success": False,
+                    "file_path": None,
+                    "metadata": {"title": title, "error": str(e)},
+                }
+            print(f"[OK] Successfully downloaded {title}")
+            return result
+
+    return await asyncio.gather(
+        *(download_entry(index, entry) for index, entry in enumerate(entries, 1))
+    )
 
 
 async def download_playlist_videos(
     url: str,
     output_path: str,
     resolution: str | None = None,
-    progress_callback: Callable = on_progress,
+    target_format: str | None = None,
     max_concurrent: int = 3,
 ) -> list[dict[str, Any]]:
     """Download all videos from YouTube playlist asynchronously."""
-    playlist = create_playlist_instance(url)
-    playlist_meta = get_playlist_metadata(playlist)
-
-    async def download_with_info(index: int, yt) -> dict[str, Any]:
-        print(f"[{index + 1}/{playlist_meta['video_count']}] Downloading: {yt.title}")
-        try:
-            result = await download_single_video(
-                yt.watch_url, output_path, resolution, progress_callback
-            )
-            if result["success"]:
-                print(f"[OK] Successfully downloaded {yt.title}")
-            else:
-                print(f"[FAIL] Failed to download {yt.title}")
-            return result
-        except Exception as e:  # noqa: BLE001
-            print(f"[FAIL] Error downloading {yt.title}: {e}")
-            return {
-                "success": False,
-                "file_path": None,
-                "metadata": {"title": yt.title, "error": str(e)},
-            }
-
-    # Use semaphore to limit concurrent downloads
-    semaphore = asyncio.Semaphore(max_concurrent)
-
-    async def download_with_semaphore(index: int, yt):
-        async with semaphore:
-            return await download_with_info(index, yt)
-
-    tasks = [
-        download_with_semaphore(index, yt) for index, yt in enumerate(playlist.videos)
-    ]
-    results = await asyncio.gather(*tasks, return_exceptions=True)
-
-    # Handle exceptions in results
-    processed_results = []
-    for i, result in enumerate(results):
-        if isinstance(result, Exception):
-            processed_results.append(
-                {
-                    "success": False,
-                    "file_path": None,
-                    "metadata": {"title": f"video_{i}", "error": str(result)},
-                }
-            )
-        else:
-            processed_results.append(result)
-
-    return processed_results
+    return await _download_playlist(
+        url,
+        output_path,
+        video_options(resolution, target_format),
+        target_format,
+        max_concurrent,
+    )
 
 
 async def download_playlist_audios(
     url: str,
     output_path: str,
-    progress_callback: Callable = on_progress,
+    target_format: str | None = None,
     max_concurrent: int = 3,
 ) -> list[dict[str, Any]]:
     """Download all audios from YouTube playlist asynchronously."""
-    playlist = create_playlist_instance(url)
-    playlist_meta = get_playlist_metadata(playlist)
-
-    async def download_with_info(index: int, yt) -> dict[str, Any]:
-        print(f"[{index + 1}/{playlist_meta['video_count']}] Downloading: {yt.title}")
-        try:
-            result = await download_single_audio(
-                yt.watch_url, output_path, progress_callback
-            )
-            if result["success"]:
-                print(f"[OK] Successfully downloaded {yt.title}")
-            else:
-                print(f"[FAIL] Failed to download {yt.title}")
-            return result
-        except Exception as e:  # noqa: BLE001
-            print(f"[FAIL] Error downloading {yt.title}: {e}")
-            return {
-                "success": False,
-                "file_path": None,
-                "metadata": {"title": yt.title, "error": str(e)},
-            }
-
-    # Use semaphore to limit concurrent downloads
-    semaphore = asyncio.Semaphore(max_concurrent)
-
-    async def download_with_semaphore(index: int, yt):
-        async with semaphore:
-            return await download_with_info(index, yt)
-
-    tasks = [
-        download_with_semaphore(index, yt) for index, yt in enumerate(playlist.videos)
-    ]
-    results = await asyncio.gather(*tasks, return_exceptions=True)
-
-    # Handle exceptions in results
-    processed_results = []
-    for i, result in enumerate(results):
-        if isinstance(result, Exception):
-            processed_results.append(
-                {
-                    "success": False,
-                    "file_path": None,
-                    "metadata": {"title": f"audio_{i}", "error": str(result)},
-                }
-            )
-        else:
-            processed_results.append(result)
-
-    return processed_results
+    return await _download_playlist(
+        url, output_path, audio_options(), target_format, max_concurrent
+    )
 
 
-def is_youtube_url(url: str) -> bool:
-    """Check if URL is a YouTube URL."""
-    return "youtube.com" in url or "youtu.be" in url
+def is_video_url(url: str) -> bool:
+    """Check if URL is a single YouTube video, not a channel or another page."""
+    return YoutubeIE.suitable(url)
 
 
 def is_playlist_url(url: str) -> bool:
@@ -226,4 +192,5 @@ def is_playlist_url(url: str) -> bool:
 
 def validate_youtube_url(url: str) -> dict[str, bool]:
     """Validate YouTube URL and determine type."""
-    return {"is_valid": is_youtube_url(url), "is_playlist": is_playlist_url(url)}
+    is_playlist = is_playlist_url(url)
+    return {"is_valid": is_playlist or is_video_url(url), "is_playlist": is_playlist}
