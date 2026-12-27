@@ -1,14 +1,14 @@
-# MMCLI Command Reference
+# mmcli-dl Command Reference
 
-`mmcli` is a YouTube downloader with built-in format conversion. It takes a
+`mmcli-dl` is a YouTube downloader with built-in format conversion. It takes a
 single YouTube URL (video or playlist) and optional flags.
 
 ## Usage
 
 ```bash
-mmcli <url> [--resolution RES] [--format FMT] [--output-dir DIR]
-mmcli --version
-mmcli --help
+mmcli-dl <url> [--resolution RES] [--format FMT] [--output-dir DIR]
+mmcli-dl --version
+mmcli-dl --help
 ```
 
 ## Arguments
@@ -25,22 +25,22 @@ mmcli --help
 
 ```bash
 # Best-quality video into the current directory
-mmcli "https://youtube.com/watch?v=..."
+mmcli-dl "https://youtube.com/watch?v=..."
 
 # Video at 720p
-mmcli "https://youtube.com/watch?v=..." --resolution 720
+mmcli-dl "https://youtube.com/watch?v=..." --resolution 720
 
 # Audio only, converted to mp3
-mmcli "https://youtube.com/watch?v=..." --format mp3
+mmcli-dl "https://youtube.com/watch?v=..." --format mp3
 
 # Video converted to mkv
-mmcli "https://youtube.com/watch?v=..." --format mkv
+mmcli-dl "https://youtube.com/watch?v=..." --format mkv
 
 # Whole playlist as mp3 (saved under <output-dir>/<playlist-title>/)
-mmcli "https://youtube.com/playlist?list=..." --format mp3
+mmcli-dl "https://youtube.com/playlist?list=..." --format mp3
 
 # Choose an output directory
-mmcli "https://youtube.com/watch?v=..." --output-dir ~/Downloads
+mmcli-dl "https://youtube.com/watch?v=..." --output-dir ~/Downloads
 ```
 
 ## Behavior notes

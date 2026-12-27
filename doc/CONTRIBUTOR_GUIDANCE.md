@@ -1,6 +1,6 @@
 # Contributor Guidance
 
-Thank you for your interest in contributing to MMCLI! This document provides guidelines and requirements for contributors.
+Thank you for your interest in contributing to mmcli-dl! This document provides guidelines and requirements for contributors.
 
 ## 🚀 Getting Started
 
@@ -14,8 +14,8 @@ Thank you for your interest in contributing to MMCLI! This document provides gui
 1. **Fork the repository** on GitHub
 2. **Clone your fork locally**:
    ```bash
-   git clone https://github.com/YOUR-USERNAME/mmcli.git
-   cd mmcli
+   git clone https://github.com/YOUR-USERNAME/mmcli-dl.git
+   cd mmcli-dl
    ```
 3. **Create a virtual environment** (recommended):
    ```bash
@@ -238,7 +238,7 @@ Please avoid:
 ## 📚 Project Structure
 
 ```
-mmcli/
+mmcli-dl/
 ├── app/
 │   ├── tools/
 │   │   ├── media_converter.py    # File conversion logic
@@ -247,7 +247,7 @@ mmcli/
 │       ├── command_manager.py    # CLI argument parsing
 │       └── media_format.py       # Format definitions and mappings
 ├── bin/
-│   ├── mmcli                     # Main CLI entry point
+│   ├── mmcli-dl                     # Main CLI entry point
 │   └── install.*                 # Installation scripts
 ├── tests/                        # Comprehensive test suite
 │   ├── test_command_manager.py   # CLI parsing tests

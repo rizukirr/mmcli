@@ -1,11 +1,11 @@
 @echo off
-REM Complete Uninstallation Script for mmcli YouTube downloader (Windows)
-REM This script removes mmcli that was installed globally using pipx
+REM Complete Uninstallation Script for mmcli-dl YouTube downloader (Windows)
+REM This script removes mmcli-dl that was installed globally using pipx
 
 setlocal enabledelayedexpansion
 
-echo === MMCLI Uninstallation Script ===
-echo This will remove mmcli that was installed globally using pipx
+echo === mmcli-dl Uninstallation Script ===
+echo This will remove mmcli-dl that was installed globally using pipx
 echo.
 
 REM Step 1: Check if pipx is available
@@ -16,7 +16,7 @@ if errorlevel 1 (
     python --version >nul 2>&1
     if errorlevel 1 (
         echo ERROR: Python not found! Cannot proceed with uninstallation.
-        echo pipx might not be available to uninstall mmcli
+        echo pipx might not be available to uninstall mmcli-dl
         pause
         exit /b 1
     )
@@ -24,8 +24,8 @@ if errorlevel 1 (
     REM Check if pipx module is available
     python -m pipx --version >nul 2>&1
     if errorlevel 1 (
-        echo ERROR: pipx not found! mmcli might not have been installed via pipx.
-        echo If mmcli was installed differently, please remove it manually.
+        echo ERROR: pipx not found! mmcli-dl might not have been installed via pipx.
+        echo If mmcli-dl was installed differently, please remove it manually.
         pause
         exit /b 1
     )
@@ -39,36 +39,36 @@ if errorlevel 1 (
 
 echo.
 
-REM Step 2: Check if mmcli is currently installed
-echo Step 2: Checking if mmcli is installed...
-%PIPX_CMD% list | findstr "mmcli" >nul 2>&1
+REM Step 2: Check if mmcli-dl is currently installed
+echo Step 2: Checking if mmcli-dl is installed...
+%PIPX_CMD% list | findstr "mmcli-dl" >nul 2>&1
 if errorlevel 1 (
-    echo WARNING: mmcli not found in pipx installations
+    echo WARNING: mmcli-dl not found in pipx installations
     
-    REM Check if mmcli command is still available
-    mmcli --help >nul 2>&1
+    REM Check if mmcli-dl command is still available
+    mmcli-dl --help >nul 2>&1
     if not errorlevel 1 (
-        echo WARNING: mmcli command found but not in pipx list
-        echo mmcli might have been installed via a different method
+        echo WARNING: mmcli-dl command found but not in pipx list
+        echo mmcli-dl might have been installed via a different method
         echo.
         set /p continue="Continue anyway to attempt removal? (y/n): "
         if /i not "!continue!"=="y" exit /b 0
     ) else (
-        echo INFO: mmcli is not currently installed
+        echo INFO: mmcli-dl is not currently installed
         pause
         exit /b 0
     )
 ) else (
-    echo ✓ mmcli found in pipx installations
+    echo ✓ mmcli-dl found in pipx installations
 )
 
 echo.
 
-REM Step 3: Uninstall mmcli
-echo Step 3: Uninstalling mmcli...
+REM Step 3: Uninstall mmcli-dl
+echo Step 3: Uninstalling mmcli-dl...
 %PIPX_CMD% uninstall mmcli-dl
 if errorlevel 1 (
-    echo ERROR: Failed to uninstall mmcli with %PIPX_CMD%!
+    echo ERROR: Failed to uninstall mmcli-dl with %PIPX_CMD%!
     echo Trying alternative method...
     if not "%PIPX_CMD%"=="python -m pipx" (
         python -m pipx uninstall mmcli-dl
@@ -83,23 +83,23 @@ if errorlevel 1 (
         exit /b 1
     )
 )
-echo ✓ mmcli uninstalled successfully
+echo ✓ mmcli-dl uninstalled successfully
 
 echo.
 
 REM Step 4: Verify removal
 echo Step 4: Verifying removal...
-mmcli --help >nul 2>&1
+mmcli-dl --help >nul 2>&1
 if not errorlevel 1 (
-    echo WARNING: mmcli command is still available
+    echo WARNING: mmcli-dl command is still available
     echo This might indicate:
-    echo   - mmcli was installed in multiple ways
+    echo   - mmcli-dl was installed in multiple ways
     echo   - PATH cache needs to be refreshed
     echo   - Different installation method was used
     echo.
     echo Try restarting your command prompt and check again
 ) else (
-    echo ✓ mmcli command is no longer available
+    echo ✓ mmcli-dl command is no longer available
 )
 
 REM Step 5: Optional cleanup
@@ -175,11 +175,11 @@ if /i "!remove_pipx!"=="y" (
 echo.
 echo === Uninstallation Complete! ===
 echo.
-echo mmcli has been successfully removed from your system!
+echo mmcli-dl has been successfully removed from your system!
 echo.
-echo If you want to reinstall mmcli later, run:
+echo If you want to reinstall mmcli-dl later, run:
 echo   bin\install.bat
 echo.
-echo Thank you for using mmcli!
+echo Thank you for using mmcli-dl!
 echo.
 pause

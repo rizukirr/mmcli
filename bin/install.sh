@@ -1,11 +1,11 @@
 #!/bin/bash
-# Complete Installation Script for mmcli YouTube downloader (Linux/Mac)
-# This script installs mmcli globally using pipx
+# Complete Installation Script for mmcli-dl YouTube downloader (Linux/Mac)
+# This script installs mmcli-dl globally using pipx
 
 set -e
 
-echo "=== MMCLI Installation Script ==="
-echo "This will install mmcli globally using pipx"
+echo "=== mmcli-dl Installation Script ==="
+echo "This will install mmcli-dl globally using pipx"
 echo
 
 # Colors for output
@@ -56,7 +56,7 @@ print_success "pip is available"
 # Check if ffmpeg is available
 if ! command -v ffmpeg &> /dev/null; then
     print_warning "ffmpeg not found in PATH!"
-    echo "mmcli requires ffmpeg for media conversion."
+    echo "mmcli-dl requires ffmpeg for media conversion."
     echo
     echo "Installation options:"
     echo "  Ubuntu/Debian: sudo apt update && sudo apt install ffmpeg"
@@ -93,7 +93,7 @@ if ! command -v ffmpeg &> /dev/null; then
     fi
     
     echo
-    read -p "Continue mmcli installation anyway? (y/n): " continue_install
+    read -p "Continue mmcli-dl installation anyway? (y/n): " continue_install
     if [[ ! $continue_install =~ ^[Yy]$ ]]; then
         exit 1
     fi
@@ -131,8 +131,8 @@ if [[ ! -f "main.py" ]]; then
 fi
 print_success "Project root located"
 
-# Step 4: Install mmcli globally using pipx
-echo "Step 4: Installing mmcli globally using pipx..."
+# Step 4: Install mmcli-dl globally using pipx
+echo "Step 4: Installing mmcli-dl globally using pipx..."
 if ! $PIPX_CMD install -e .; then
     print_error "Installation failed with $PIPX_CMD!"
     echo "Trying alternative method..."
@@ -146,14 +146,14 @@ if ! $PIPX_CMD install -e .; then
         exit 1
     fi
 fi
-print_success "mmcli installed successfully"
+print_success "mmcli-dl installed successfully"
 
 # Step 6: Verify installation
 echo "Step 6: Verifying installation..."
-if ! mmcli --version &> /dev/null; then
+if ! mmcli-dl --version &> /dev/null; then
     echo "Testing with --help instead..."
-    if ! mmcli --help &> /dev/null; then
-        print_error "mmcli command not found after installation!"
+    if ! mmcli-dl --help &> /dev/null; then
+        print_error "mmcli-dl command not found after installation!"
         echo "This might be because pipx's bin directory is not in your PATH."
         echo
         echo "SOLUTIONS:"
@@ -166,21 +166,21 @@ if ! mmcli --version &> /dev/null; then
         exit 1
     fi
 fi
-print_success "mmcli command is available globally"
+print_success "mmcli-dl command is available globally"
 
 echo
 echo "=== Installation Complete! ==="
 echo
-print_success "mmcli is now installed and available globally!"
+print_success "mmcli-dl is now installed and available globally!"
 echo
 echo "Usage examples:"
-echo "  mmcli \"https://youtube.com/watch?v=...\""
-echo "  mmcli \"https://youtube.com/watch?v=...\" --resolution 720 --format mp4"
-echo "  mmcli \"https://youtube.com/playlist?list=...\" --format mp3 --output-dir ~/Music"
+echo "  mmcli-dl \"https://youtube.com/watch?v=...\""
+echo "  mmcli-dl \"https://youtube.com/watch?v=...\" --resolution 720 --format mp4"
+echo "  mmcli-dl \"https://youtube.com/playlist?list=...\" --format mp3 --output-dir ~/Music"
 echo
-echo "Type 'mmcli --help' for full command reference"
+echo "Type 'mmcli-dl --help' for full command reference"
 echo
-echo "If mmcli command is not found, restart your terminal and try again."
+echo "If mmcli-dl command is not found, restart your terminal and try again."
 echo
 
 # Make sure the script can be run

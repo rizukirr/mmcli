@@ -1,11 +1,11 @@
 @echo off
-REM Complete Installation Script for mmcli YouTube downloader (Windows)
-REM This script installs mmcli globally using pipx
+REM Complete Installation Script for mmcli-dl YouTube downloader (Windows)
+REM This script installs mmcli-dl globally using pipx
 
 setlocal enabledelayedexpansion
 
-echo === MMCLI Installation Script ===
-echo This will install mmcli globally using pipx
+echo === mmcli-dl Installation Script ===
+echo This will install mmcli-dl globally using pipx
 echo.
 
 REM Step 1: Check prerequisites
@@ -35,7 +35,7 @@ REM Check if ffmpeg is available
 ffmpeg -version >nul 2>&1
 if errorlevel 1 (
     echo WARNING: ffmpeg not found in PATH!
-    echo mmcli requires ffmpeg for media conversion.
+    echo mmcli-dl requires ffmpeg for media conversion.
     echo.
     
     REM Check if chocolatey is available for automatic installation
@@ -79,7 +79,7 @@ if errorlevel 1 (
     )
     
     echo.
-    set /p continue="Continue mmcli installation anyway? (y/n): "
+    set /p continue="Continue mmcli-dl installation anyway? (y/n): "
     if /i not "!continue!"=="y" exit /b 1
 ) else (
     echo ✓ ffmpeg is available
@@ -121,8 +121,8 @@ if not exist "main.py" (
 )
 echo ✓ Project root located
 
-REM Step 4: Install mmcli globally using pipx
-echo Step 4: Installing mmcli globally using pipx...
+REM Step 4: Install mmcli-dl globally using pipx
+echo Step 4: Installing mmcli-dl globally using pipx...
 %PIPX_CMD% install -e .
 if errorlevel 1 (
     echo ERROR: Installation failed with %PIPX_CMD%!
@@ -140,16 +140,16 @@ if errorlevel 1 (
         exit /b 1
     )
 )
-echo ✓ mmcli installed successfully
+echo ✓ mmcli-dl installed successfully
 
 REM Step 6: Verify installation
 echo Step 6: Verifying installation...
-mmcli --version >nul 2>&1
+mmcli-dl --version >nul 2>&1
 if errorlevel 1 (
     echo Testing with --help instead...
-    mmcli --help >nul 2>&1
+    mmcli-dl --help >nul 2>&1
     if errorlevel 1 (
-        echo ERROR: mmcli command not found after installation!
+        echo ERROR: mmcli-dl command not found after installation!
         echo This might be because pipx's bin directory is not in your PATH.
         echo.
         echo SOLUTIONS:
@@ -163,20 +163,20 @@ if errorlevel 1 (
         exit /b 1
     )
 )
-echo ✓ mmcli command is available globally
+echo ✓ mmcli-dl command is available globally
 
 echo.
 echo === Installation Complete! ===
 echo.
-echo mmcli is now installed and available globally!
+echo mmcli-dl is now installed and available globally!
 echo.
 echo Usage examples:
-echo   mmcli "https://youtube.com/watch?v=..."
-echo   mmcli "https://youtube.com/watch?v=..." --resolution 720 --format mp4
-echo   mmcli "https://youtube.com/playlist?list=..." --format mp3 --output-dir "%USERPROFILE%\Music"
+echo   mmcli-dl "https://youtube.com/watch?v=..."
+echo   mmcli-dl "https://youtube.com/watch?v=..." --resolution 720 --format mp4
+echo   mmcli-dl "https://youtube.com/playlist?list=..." --format mp3 --output-dir "%USERPROFILE%\Music"
 echo.
-echo Type 'mmcli --help' for full command reference
+echo Type 'mmcli-dl --help' for full command reference
 echo.
-echo If mmcli command is not found, restart your command prompt and try again.
+echo If mmcli-dl command is not found, restart your command prompt and try again.
 echo.
 pause

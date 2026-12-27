@@ -1,11 +1,11 @@
 #!/bin/bash
-# Complete Uninstallation Script for mmcli YouTube downloader (Linux/Mac)
-# This script removes mmcli that was installed globally using pipx
+# Complete Uninstallation Script for mmcli-dl YouTube downloader (Linux/Mac)
+# This script removes mmcli-dl that was installed globally using pipx
 
 set -e
 
-echo "=== MMCLI Uninstallation Script ==="
-echo "This will remove mmcli that was installed globally using pipx"
+echo "=== mmcli-dl Uninstallation Script ==="
+echo "This will remove mmcli-dl that was installed globally using pipx"
 echo
 
 # Colors for output
@@ -38,7 +38,7 @@ if ! command -v pipx &> /dev/null; then
     if ! command -v python3 &> /dev/null; then
         if ! command -v python &> /dev/null; then
             print_error "Python not found! Cannot proceed with uninstallation."
-            echo "pipx might not be available to uninstall mmcli"
+            echo "pipx might not be available to uninstall mmcli-dl"
             exit 1
         else
             PYTHON_CMD="python"
@@ -49,8 +49,8 @@ if ! command -v pipx &> /dev/null; then
     
     # Check if pipx module is available
     if ! $PYTHON_CMD -m pipx --version &> /dev/null; then
-        print_error "pipx not found! mmcli might not have been installed via pipx."
-        echo "If mmcli was installed differently, please remove it manually."
+        print_error "pipx not found! mmcli-dl might not have been installed via pipx."
+        echo "If mmcli-dl was installed differently, please remove it manually."
         exit 1
     fi
     
@@ -63,34 +63,34 @@ fi
 
 echo
 
-# Step 2: Check if mmcli is currently installed
-echo "Step 2: Checking if mmcli is installed..."
-if ! $PIPX_CMD list | grep -q "mmcli"; then
-    print_warning "mmcli not found in pipx installations"
+# Step 2: Check if mmcli-dl is currently installed
+echo "Step 2: Checking if mmcli-dl is installed..."
+if ! $PIPX_CMD list | grep -q "mmcli-dl"; then
+    print_warning "mmcli-dl not found in pipx installations"
     
-    # Check if mmcli command is still available
-    if command -v mmcli &> /dev/null; then
-        print_warning "mmcli command found but not in pipx list"
-        echo "mmcli might have been installed via a different method"
+    # Check if mmcli-dl command is still available
+    if command -v mmcli-dl &> /dev/null; then
+        print_warning "mmcli-dl command found but not in pipx list"
+        echo "mmcli-dl might have been installed via a different method"
         echo
         read -p "Continue anyway to attempt removal? (y/n): " continue_removal
         if [[ ! $continue_removal =~ ^[Yy]$ ]]; then
             exit 0
         fi
     else
-        print_info "mmcli is not currently installed"
+        print_info "mmcli-dl is not currently installed"
         exit 0
     fi
 else
-    print_success "mmcli found in pipx installations"
+    print_success "mmcli-dl found in pipx installations"
 fi
 
 echo
 
-# Step 3: Uninstall mmcli
-echo "Step 3: Uninstalling mmcli..."
+# Step 3: Uninstall mmcli-dl
+echo "Step 3: Uninstalling mmcli-dl..."
 if ! $PIPX_CMD uninstall mmcli-dl; then
-    print_error "Failed to uninstall mmcli with $PIPX_CMD!"
+    print_error "Failed to uninstall mmcli-dl with $PIPX_CMD!"
     echo "Trying alternative method..."
     if [[ "$PIPX_CMD" != "$PYTHON_CMD -m pipx" ]]; then
         if ! $PYTHON_CMD -m pipx uninstall mmcli-dl; then
@@ -102,22 +102,22 @@ if ! $PIPX_CMD uninstall mmcli-dl; then
         exit 1
     fi
 fi
-print_success "mmcli uninstalled successfully"
+print_success "mmcli-dl uninstalled successfully"
 
 echo
 
 # Step 4: Verify removal
 echo "Step 4: Verifying removal..."
-if command -v mmcli &> /dev/null; then
-    print_warning "mmcli command is still available"
+if command -v mmcli-dl &> /dev/null; then
+    print_warning "mmcli-dl command is still available"
     echo "This might indicate:"
-    echo "  - mmcli was installed in multiple ways"
+    echo "  - mmcli-dl was installed in multiple ways"
     echo "  - PATH cache needs to be refreshed"
     echo "  - Different installation method was used"
     echo
     echo "Try restarting your terminal and check again"
 else
-    print_success "mmcli command is no longer available"
+    print_success "mmcli-dl command is no longer available"
 fi
 
 # Step 5: Optional cleanup
@@ -205,10 +205,10 @@ fi
 echo
 echo "=== Uninstallation Complete! ==="
 echo
-print_success "mmcli has been successfully removed from your system!"
+print_success "mmcli-dl has been successfully removed from your system!"
 echo
-echo "If you want to reinstall mmcli later, run:"
+echo "If you want to reinstall mmcli-dl later, run:"
 echo "  ./bin/install.sh"
 echo
-echo "Thank you for using mmcli!"
+echo "Thank you for using mmcli-dl!"
 echo
