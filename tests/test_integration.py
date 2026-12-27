@@ -3,6 +3,14 @@ import pytest
 from app import cli
 
 
+def test_main_accepts_a_cancelled_download():
+    with (
+        patch("app.cli.command_manager"),
+        patch("app.cli.download", new=AsyncMock(return_value=None)),
+    ):
+        cli.main()
+
+
 def test_main_invokes_download():
     mock_args = MagicMock()
     with (
