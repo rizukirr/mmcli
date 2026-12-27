@@ -21,6 +21,7 @@ def command_manager():
         mmcli-dl "https://youtube.com/watch?v=..." --format mkv         # video as mkv
         mmcli-dl "https://youtube.com/playlist?list=..." --format mp3   # whole playlist as mp3
         mmcli-dl "<url>" --output-dir ~/Downloads                       # choose a directory
+        mmcli-dl "<url>" --yes                                          # do not ask first
     """
     parser = argparse.ArgumentParser(
         prog="mmcli-dl",
@@ -56,6 +57,13 @@ def command_manager():
         "-o",
         dest="output_dir",
         help="Output directory (default: current directory)",
+    )
+
+    parser.add_argument(
+        "--yes",
+        "-y",
+        action="store_true",
+        help="Download without asking first",
     )
 
     return parser.parse_args()

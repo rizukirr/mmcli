@@ -23,9 +23,12 @@ def fetch_playlist(url: str) -> dict[str, Any]:
         return ydl.extract_info(url, download=False)
 
 
-def get_playlist_title(url: str) -> str:
-    """Return the playlist title."""
-    return fetch_playlist(url)["title"]
+def playlist_entries(playlist: dict[str, Any]) -> list[dict[str, Any]]:
+    """List the videos to download, each one once."""
+    # A Mix link resolves to its single video, which has no entries.
+    found = playlist.get("entries") or [{**playlist, "url": playlist["webpage_url"]}]
+    # Keyed by URL, so a video listed twice is not written by two threads at once.
+    return list({entry["url"]: entry for entry in found if entry}.values())
 
 
 def video_options(
@@ -58,10 +61,10 @@ def audio_options() -> dict[str, Any]:
     }
 
 
-def _download(
+def _prepare(
     url: str, output_path: str, options: dict[str, Any], target_format: str | None
 ) -> dict[str, Any]:
-    """Download one video, unless an earlier run already produced the final file."""
+    """Look up one video and where its final file goes, without downloading."""
     options = {
         **BASE_OPTIONS,
         "noplaylist": True,
@@ -71,14 +74,20 @@ def _download(
     with YoutubeDL(options) as ydl:
         info = ydl.extract_info(url, download=False)
         final = Path(ydl.prepare_filename(info))
-        if target_format:
-            final = final.with_suffix(f".{target_format}")
-        if final.exists():
-            print(f"Already downloaded: {final}")
-            file_path = str(final)
-        else:
+    if target_format:
+        final = final.with_suffix(f".{target_format}")
+    return {"info": info, "options": options, "file_path": str(final)}
+
+
+def _download_prepared(prepared: dict[str, Any]) -> dict[str, Any]:
+    """Download a prepared video, unless an earlier run already finished it."""
+    info, file_path = prepared["info"], prepared["file_path"]
+    if Path(file_path).exists():
+        print(f"Already downloaded: {file_path}")
+    else:
+        with YoutubeDL(prepared["options"]) as ydl:
             info = ydl.process_ie_result(info, download=True)
-            file_path = info["requested_downloads"][0]["filepath"]
+        file_path = info["requested_downloads"][0]["filepath"]
     return {
         "success": True,
         "file_path": file_path,
@@ -86,29 +95,30 @@ def _download(
     }
 
 
-async def download_single_video(
+def _download(
+    url: str, output_path: str, options: dict[str, Any], target_format: str | None
+) -> dict[str, Any]:
+    """Look up and download one video."""
+    return _download_prepared(_prepare(url, output_path, options, target_format))
+
+
+async def prepare_single(
     url: str,
     output_path: str,
+    audio_only: bool,
     resolution: str | None = None,
     target_format: str | None = None,
 ) -> dict[str, Any]:
-    """Download single YouTube video asynchronously."""
-    return await asyncio.to_thread(
-        _download,
-        url,
-        output_path,
-        video_options(resolution, target_format),
-        target_format,
+    """Look up a single YouTube video asynchronously."""
+    options = (
+        audio_options() if audio_only else video_options(resolution, target_format)
     )
+    return await asyncio.to_thread(_prepare, url, output_path, options, target_format)
 
 
-async def download_single_audio(
-    url: str, output_path: str, target_format: str | None = None
-) -> dict[str, Any]:
-    """Download single YouTube audio asynchronously."""
-    return await asyncio.to_thread(
-        _download, url, output_path, audio_options(), target_format
-    )
+async def download_prepared(prepared: dict[str, Any]) -> dict[str, Any]:
+    """Download a looked up video asynchronously."""
+    return await asyncio.to_thread(_download_prepared, prepared)
 
 
 async def _download_playlist(
@@ -120,12 +130,7 @@ async def _download_playlist(
 ) -> list[dict[str, Any]]:
     """Download every playlist entry, turning a failed one into a failed result."""
     playlist = await asyncio.to_thread(fetch_playlist, url)
-    # A Mix link resolves to its single video, which has no entries.
-    found = playlist.get("entries") or [
-        {"url": playlist["webpage_url"], "title": playlist["title"]}
-    ]
-    # Keyed by URL, so a video listed twice is not written by two threads at once.
-    entries = list({entry["url"]: entry for entry in found if entry}.values())
+    entries = playlist_entries(playlist)
     semaphore = asyncio.Semaphore(max_concurrent)
 
     async def download_entry(index: int, entry: dict[str, Any]) -> dict[str, Any]:

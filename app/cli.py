@@ -8,6 +8,8 @@ async def _async_main():
     """Parse arguments, run the download, and exit 1 if any item failed."""
     args = command_manager()
     results = await download(args)
+    if results is None:
+        return
     items = results if isinstance(results, list) else [results]
     if not all(item["success"] for item in items):
         sys.exit(1)

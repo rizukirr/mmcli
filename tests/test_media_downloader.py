@@ -3,6 +3,31 @@ import pytest
 from app.tools import media_downloader as md
 
 
+def fake_playlist(title):
+    return {"title": title, "entries": [{"url": "a", "title": "one", "duration": 60}]}
+
+
+def fake_single(monkeypatch, file_path, title, ext):
+    """Make lookup and download of a single video return file_path."""
+    info = {"title": title, "ext": ext, "resolution": "1280x720"}
+    downloads = []
+
+    async def prepare(*args):
+        return {"info": info, "options": {}, "file_path": str(file_path)}
+
+    async def download(prepared):
+        downloads.append(prepared)
+        return {
+            "success": True,
+            "file_path": str(file_path),
+            "metadata": {"title": title},
+        }
+
+    monkeypatch.setattr(md.youtube_downloader, "prepare_single", prepare)
+    monkeypatch.setattr(md.youtube_downloader, "download_prepared", download)
+    return downloads
+
+
 def test_resolve_output_dir_default(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     args = SimpleNamespace(output_dir=None)
@@ -70,7 +95,7 @@ async def test_download_playlist_unsafe_title(monkeypatch, tmp_path):
         lambda u: {"is_valid": True, "is_playlist": True},
     )
     monkeypatch.setattr(
-        md.youtube_downloader, "get_playlist_title", lambda u: "Rock/Pop"
+        md.youtube_downloader, "fetch_playlist", lambda u: fake_playlist("Rock/Pop")
     )
     monkeypatch.setattr(
         md.youtube_downloader, "download_playlist_videos", fake_playlist_videos
@@ -103,19 +128,13 @@ async def test_download_rejects_non_youtube(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_download_single_video_no_conversion(monkeypatch, tmp_path):
-    async def fake_video(url, output_path, resolution=None, target_format=None):
-        return {
-            "success": True,
-            "file_path": str(tmp_path / "v.mp4"),
-            "metadata": {"title": "V"},
-        }
+    fake_single(monkeypatch, tmp_path / "v.mp4", "V", "mp4")
 
     monkeypatch.setattr(
         md.youtube_downloader,
         "validate_youtube_url",
         lambda u: {"is_valid": True, "is_playlist": False},
     )
-    monkeypatch.setattr(md.youtube_downloader, "download_single_video", fake_video)
     args = SimpleNamespace(
         url="https://youtube.com/watch?v=x",
         resolution=None,
@@ -130,12 +149,7 @@ async def test_download_single_video_no_conversion(monkeypatch, tmp_path):
 
 @pytest.mark.asyncio
 async def test_download_audio_triggers_conversion(monkeypatch, tmp_path):
-    async def fake_audio(url, output_path, target_format=None):
-        return {
-            "success": True,
-            "file_path": str(tmp_path / "a.m4a"),
-            "metadata": {"title": "A"},
-        }
+    fake_single(monkeypatch, tmp_path / "a.m4a", "A", "m4a")
 
     async def fake_convert(input_files, output_format, output_dir=None, max_workers=1):
         return [
@@ -152,7 +166,6 @@ async def test_download_audio_triggers_conversion(monkeypatch, tmp_path):
         "validate_youtube_url",
         lambda u: {"is_valid": True, "is_playlist": False},
     )
-    monkeypatch.setattr(md.youtube_downloader, "download_single_audio", fake_audio)
     monkeypatch.setattr(md.media_converter, "convert_files_functional", fake_convert)
     monkeypatch.setattr(md.os, "remove", lambda p: None)
     args = SimpleNamespace(
@@ -190,7 +203,9 @@ async def test_download_playlist(monkeypatch, tmp_path):
         "validate_youtube_url",
         lambda u: {"is_valid": True, "is_playlist": True},
     )
-    monkeypatch.setattr(md.youtube_downloader, "get_playlist_title", lambda u: "MyList")
+    monkeypatch.setattr(
+        md.youtube_downloader, "fetch_playlist", lambda u: fake_playlist("MyList")
+    )
     monkeypatch.setattr(
         md.youtube_downloader, "download_playlist_videos", fake_playlist_videos
     )
@@ -253,7 +268,9 @@ async def test_download_playlist_audio_conversion(monkeypatch, tmp_path):
         "validate_youtube_url",
         lambda u: {"is_valid": True, "is_playlist": True},
     )
-    monkeypatch.setattr(md.youtube_downloader, "get_playlist_title", lambda u: "MyList")
+    monkeypatch.setattr(
+        md.youtube_downloader, "fetch_playlist", lambda u: fake_playlist("MyList")
+    )
     monkeypatch.setattr(
         md.youtube_downloader, "download_playlist_audios", fake_playlist_audios
     )
@@ -286,15 +303,28 @@ async def test_failed_conversion_is_a_failure(monkeypatch, tmp_path):
         "metadata": {"title": "A"},
     }
 
-    async def fake_audio(*args):
-        return downloaded
+    fake_single(monkeypatch, tmp_path / "a.m4a", "A", "m4a")
 
     async def fake_convert(input_files, *args, **kwargs):
         return [{"success": False, "output_file": None} for _ in input_files]
 
-    monkeypatch.setattr(md.youtube_downloader, "download_single_audio", fake_audio)
     monkeypatch.setattr(md.media_converter, "convert_files_functional", fake_convert)
-    single = await md._download_single("u", str(tmp_path), True, None, "mp3")
+    single = await md._download_single({}, "mp3")
     playlist = await md._finalize_playlist([downloaded], "mp3")
     assert single["success"] is False and playlist[0]["success"] is False
     assert "a.m4a" in single["error"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("answer, downloaded", [("y", 1), ("n", 0)])
+async def test_download_asks_first(monkeypatch, tmp_path, capsys, answer, downloaded):
+    target = tmp_path / "new"
+    downloads = fake_single(monkeypatch, target / "v.mp4", "My video", "mp4")
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True, raising=False)
+    monkeypatch.setattr("builtins.input", lambda prompt: answer)
+    args = SimpleNamespace(url="https://youtu.be/jNQXAC9IVRw", output_dir=str(target))
+    result = await md.download(args)
+    assert len(downloads) == downloaded
+    assert (result is not None) == bool(downloaded)
+    assert target.exists() == bool(downloaded)
+    assert "My video" in capsys.readouterr().out

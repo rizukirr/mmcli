@@ -1,3 +1,4 @@
+import asyncio
 import os
 import sys
 from functools import reduce
@@ -6,7 +7,7 @@ from typing import Any
 
 from ..utils.constants import PLAYLIST_MAX_CONCURRENT
 from ..utils.media_format import is_audio_format
-from . import media_converter, youtube_downloader
+from . import confirmation, media_converter, youtube_downloader
 
 
 def resolve_output_dir(args) -> str:
@@ -70,15 +71,6 @@ def sanitize_subfolder(name: str) -> str:
     return cleaned.encode()[:200].decode(errors="ignore").strip()
 
 
-def resolve_playlist_output(base_dir: str, url: str) -> str:
-    """Return <base_dir>/<playlist-title>/, falling back to 'playlist'."""
-    try:
-        title = youtube_downloader.get_playlist_title(url)
-    except Exception:  # noqa: BLE001
-        title = "playlist"
-    return ensure_directory_exists(os.path.join(base_dir, sanitize_subfolder(title)))
-
-
 def _finalize_single(result: dict[str, Any], converted_path: str) -> dict[str, Any]:
     """Build the user-facing result dict for a single download."""
     return {
@@ -110,16 +102,9 @@ def _conversion_failed(
 
 
 async def _download_single(
-    url: str, output_path: str, audio_only: bool, resolution, target_format
+    prepared: dict[str, Any], target_format: str | None
 ) -> dict[str, Any]:
-    if audio_only:
-        result = await youtube_downloader.download_single_audio(
-            url, output_path, target_format
-        )
-    else:
-        result = await youtube_downloader.download_single_video(
-            url, output_path, resolution, target_format
-        )
+    result = await youtube_downloader.download_prepared(prepared)
 
     if not result["success"]:
         return _failed(result)
@@ -225,7 +210,10 @@ def print_summary(results) -> None:
 
 
 async def download(args):
-    """Download a YouTube URL (single or playlist), converting to --format if given."""
+    """Download a YouTube URL (single or playlist), converting to --format if given.
+
+    Returns None when the user answers no.
+    """
     url = args.url if "://" in args.url else f"https://{args.url}"
     validation = youtube_downloader.validate_youtube_url(url)
     if not validation["is_valid"]:
@@ -239,15 +227,38 @@ async def download(args):
 
     try:
         if validation["is_playlist"]:
-            output_path = resolve_playlist_output(base_dir, url)
+            playlist = await asyncio.to_thread(youtube_downloader.fetch_playlist, url)
+            output_path = os.path.join(base_dir, sanitize_subfolder(playlist["title"]))
+            details = confirmation.playlist_details(
+                playlist,
+                youtube_downloader.playlist_entries(playlist),
+                output_path,
+                resolution,
+                target_format,
+            )
+        else:
+            output_path = base_dir
+            prepared = await youtube_downloader.prepare_single(
+                url, output_path, audio_only, resolution, target_format
+            )
+            details = confirmation.video_details(
+                prepared["info"], prepared["file_path"], target_format
+            )
+
+        confirmation.print_details(details)
+        # Nothing to ask about when the finished file is already there.
+        finished = os.path.isfile(details["Save to"])
+        if not finished and not confirmation.confirm(getattr(args, "yes", False)):
+            print("Cancelled.")
+            return None
+
+        ensure_directory_exists(output_path)
+        if validation["is_playlist"]:
             results = await _download_playlist(
                 url, output_path, audio_only, resolution, target_format
             )
         else:
-            output_path = ensure_directory_exists(base_dir)
-            results = await _download_single(
-                url, output_path, audio_only, resolution, target_format
-            )
+            results = await _download_single(prepared, target_format)
         print_summary(results)
         return results
     except SystemExit:

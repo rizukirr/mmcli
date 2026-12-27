@@ -55,7 +55,7 @@ FFmpeg is not preinstalled on Windows. Install it with `winget install Gyan.FFmp
 ## Command
 
 ```
-mmcli-dl <url> [--resolution RES] [--format FMT] [--output-dir DIR]
+mmcli-dl <url> [--resolution RES] [--format FMT] [--output-dir DIR] [--yes]
 ```
 
 | Argument | Short | Description |
@@ -64,7 +64,10 @@ mmcli-dl <url> [--resolution RES] [--format FMT] [--output-dir DIR]
 | `--resolution` | `-r` | Video resolution, e.g. `720` or `720p`. Ignored for audio formats. Default: highest available. |
 | `--format` | `-f` | Output format. An audio format (`mp3`, `m4a`, `wav`, ...) downloads audio only; a video format (`mp4`, `mkv`, `webm`, ...) converts the container. Default: keep the downloaded video as-is. |
 | `--output-dir` | `-o` | Directory to save into. Default: current directory. |
+| `--yes` | `-y` | Download without asking first. |
 | `--version` | `-v` | Print the version and exit. |
+
+Before downloading, mmcli-dl shows the title, channel, duration, quality, size and save location, then asks `Do you want to download it? (y/n)`. Use `--yes` to skip the question. It is also skipped when there is no terminal to answer from, such as in a cron job. For playlists the total size is not shown, because finding it needs a slow lookup for every video.
 
 Examples:
 
